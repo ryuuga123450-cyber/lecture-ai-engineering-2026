@@ -1,0 +1,52 @@
+{
+  "config": {
+    "base_model": "Qwen/Qwen3.5-0.8B",
+    "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+    "seed": 42,
+    "num_train_epochs": 20,
+    "warmup_steps": 6,
+    "lr": 0.0002,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "max_seq_len": 512,
+    "max_new_tokens": 96,
+    "gen": {
+      "do_sample": false
+    }
+  },
+  "versions": {
+    "transformers": "5.18.0",
+    "peft": "0.21.1",
+    "trl": "1.14.2",
+    "torch": "2.14.1+cu130"
+  },
+  "method": "LoRA（量子化なし）",
+  "homework": "発展：用語集130件で学習し、自作テスト33問で学習前後を比較",
+  "train": {
+    "rows": 130,
+    "steps": 340,
+    "epochs": 20.0,
+    "loss_first": 3.2524478912353514,
+    "loss_last": 0.07170345783233642
+  },
+  "before": {
+    "label": "before",
+    "n": 33,
+    "同じ聞き方": 0.0,
+    "言い方を変えた": 0.091,
+    "用語集にない": 0.0,
+    "全体": 0.03,
+    "seconds": 217.3
+  },
+  "after": {
+    "label": "after",
+    "n": 33,
+    "同じ聞き方": 1.0,
+    "言い方を変えた": 0.909,
+    "用語集にない": 0.0,
+    "全体": 0.636,
+    "seconds": 145.9
+  },
+  "regressed": [],
+  "executed_training_myself": true
+}
