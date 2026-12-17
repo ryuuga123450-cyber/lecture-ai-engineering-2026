@@ -182,7 +182,14 @@ def page_author(cases_path: Path) -> None:
             write_jsonl(cases_path, existing)
             st.success(f"追加しました（{len(existing)} 件）→ {rel(cases_path)}")
     if existing:
+        normal_count = sum(1 for c in existing if c.get("category") == "正常系")
+        edge_count = sum(1 for c in existing if c.get("category") == "エッジケース")
+        total_col, normal_col, edge_col = st.columns(3)
+        total_col.metric("質問数", f"{len(existing)} / 10")
+        normal_col.metric("通常の質問", f"{normal_count} / 8")
+        edge_col.metric("エッジケース", f"{edge_count} / 2")
         st.dataframe([{"id": c["id"], "種類": c.get("category", ""), "質問": c["question"],
+                       "期待するふるまい": c.get("reference", {}).get("expected", ""),
                        "回答あり": bool(c.get("answer"))} for c in existing], hide_index=True, use_container_width=True)
 
 
