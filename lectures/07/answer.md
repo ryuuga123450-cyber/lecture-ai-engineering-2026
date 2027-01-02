@@ -4,7 +4,7 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`
+- STEP 3 の plan の最後の行：`Plan: 36 to add, 0 to change, 0 to destroy.`（12/7 の初回。12/28 の再確認では `No changes.`）
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
@@ -57,23 +57,22 @@
     }
 ```
 
-- STEP 4 の apply の最後の行：`Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`
+- STEP 4 の apply の最後の行：`Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`（12/7）
 - STEP 4 の `cloudfront_distribution_id`：`E3BQWTNDLUOXC2`
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：`HTTP/2 401`（`x-amzn-errortype: UnauthorizedException`、本文は `{"message":"Unauthorized"}`）
-- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目。12/28）：`HTTP/2 401`（`x-amzn-errortype: UnauthorizedException`、本文は `{"message":"Unauthorized"}`）
+- STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行。12/28）：
 
 ```text
-2026-12-07T07:04:00.099000+00:00 2026/12/07/[$LATEST]51f6acd966ce4ea7a1426ef5f15040ab Using model: us.amazon.nova-lite-v1:0
-2026-12-07T07:04:02.258000+00:00 2026/12/07/[$LATEST]51f6acd966ce4ea7a1426ef5f15040ab Bedrock response: {"output": {"message": {"content": [{"text": "日本は東京を事実上の首都としていますが、法律上は明治憲法下の「首都」が存在しないため、日本国憲法下では正式な首都を定めていません。\n\nしかしながら、一般的には東京が首都として認識されています。東京は日本政府の所在地であり、皇居（天皇の住む場所）も東京にあります。東京は日本の政治、経済、文化の中心地であり、多くの国外の大使館も東京に設置されています。\n\nまた、日本の首相官邸、国会議事堂、最高裁判所、主要省庁も東京に位置しています。東京は世界の主要都市の一つとして、国際的に重要な役割を果たしています。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 6, "outputTokens": 157, "totalTokens": 163, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
-2026-12-07T07:04:02.280000+00:00 2026/12/07/[$LATEST]51f6acd966ce4ea7a1426ef5f15040ab REPORT RequestId: c3a51c36-ddd6-4350-8cd0-c8941c3ef475	Duration: 3932.15 ms	Billed Duration: 4265 ms	Memory Size: 128 MB	Max Memory Used: 90 MB	Init Duration: 331.94 ms
+2026-12-28T06:49:41.784000+00:00 2026/12/28/[$LATEST]989529431dcf475db05f76eb5b1ead06 Using model: us.amazon.nova-lite-v1:0
+2026-12-28T06:49:42.531000+00:00 2026/12/28/[$LATEST]989529431dcf475db05f76eb5b1ead06 Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日はどんなことをお手伝いできるでしょうか？質問や話したいことがありましたら、ぜひ教えてくださいね！"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 2, "outputTokens": 28, "totalTokens": 30, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-28T06:49:42.545000+00:00 2026/12/28/[$LATEST]989529431dcf475db05f76eb5b1ead06 REPORT RequestId: 55310d66-3074-468d-9dab-374317f90adf Duration: 2594.78 ms Billed Duration: 2957 ms Memory Size: 128 MB Max Memory Used: 90 MB Init Duration: 361.26 ms
 ```
 
 - 気づき・疑問：
-  - ログインせずに呼んだ API（07:04:37 UTC）は 401 で断られ、Lambda のログには何も出なかった。API Gateway が Cognito のトークンを入口で確かめるので、Lambda も Bedrock も動かない。
-  - 最初の 1 回だったので、`REPORT` に `Init Duration: 331.94 ms`（コールドスタート）が出た。`Duration` は 3,932 ms で、そのうち `Using model:` から `Bedrock response:` までの約 2.2 秒が Bedrock の応答待ちだった。
-  - 回答に「明治憲法下の『首都』が存在しないため」という、根拠のはっきりしない説明が混ざっていた。LLM の回答は、そのまま事実として扱えない。
-  - 入力トークンが 6 しかなかった。`index.py` にはシステムプロンプトがなく、質問の文だけを送っているため。
-  - `curl` の応答に `via: … (CloudFront)` と `x-amz-cf-pop: SIN2` があった。API Gateway の REST API は、種類を指定しないとエッジ最適化（CloudFront の拠点を経由する形）になるためと考えられる。
+  - 12/7 に作った環境のまま 12/28 に `terraform plan` を実行すると `No changes.` だった。3 週間たっても、AWS の実物とコードにずれはなかった。
+  - ログインせずに呼んだ API（06:50:11 UTC）は 401 で断られ、Lambda のログには出なかった。API Gateway が入口で断るので、Lambda は動かない。
+  - `Duration` 2,595 ms のうち、`Using model:` から `Bedrock response:` までは約 0.75 秒だった。12/7（出力 157 トークン）は約 2.2 秒だったので、回答が短いほど待ち時間も短くなると考えられる（2 回だけの比較）。
+  - `Init Duration: 361.26 ms` が出た。しばらく使っていなかったので、コールドスタートになった。
 
 ## 宿題
 
@@ -83,7 +82,7 @@
 - やったこと：演習の準備〜STEP 5 を行い、Terraform で 36 個のリソースを初回デプロイした。plan で「作成だけであること・作られるリソース・Lambda の権限」を確かめてから apply し、公開 URL でログインと回答を確かめた。ログインなしで API を呼ぶと 401 になること、Lambda のログ（モデル・トークン数・実行時間）も確かめた。そのうえで、基礎の 4 項目（動作・公開範囲・構成・月額試算）を記録した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
 
-**動作**（STEP 5 の手順 7 のログ）
+**動作**（12/7 に実行した STEP 5 の手順 7 のログ）
 
 | 項目 | 値 |
 |---|---|
@@ -124,7 +123,7 @@
 **月額試算**（推論＝Bedrock の分）
 
 - 前提：利用者 100 人 × 1 日 10 回 × 20 日 = 20,000 回／月
-- 1 回のトークン数：STEP 5 のログの `usage`（入力 6・出力 157）
+- 1 回のトークン数：12/7 の STEP 5 のログの `usage`（入力 6・出力 157）
 - 単価（`us.amazon.nova-lite-v1:0`、オンデマンド）：入力 $0.00006／1,000 トークン、出力 $0.00024／1,000 トークン。Bedrock の料金ページは表を取得できなかったため、AWS 公式ブログ（Demystifying Amazon Bedrock Pricing for a Chatbot Assistant）の計算例の単価を使った
 - 計算：20,000 ×（6 × 0.00006 / 1,000 ＋ 157 × 0.00024 / 1,000）= 20,000 × $0.00003804 ≒ **$0.76／月**
 - 会話を続けると、それまでの会話も入力に入る。1 回の入力を平均 1,000 トークンと仮定すると、20,000 ×（1,000 × 0.00006 / 1,000 ＋ 157 × 0.00024 / 1,000）≒ **$1.95／月**
@@ -181,6 +180,6 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：後で行う（予定の時期：2026-12-07 中）
+- 片付けの状況：後で行う（予定の時期：未定。AWS を使い終えたとき）
 - `terraform destroy` の最後の行：
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
